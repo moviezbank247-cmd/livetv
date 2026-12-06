@@ -1,4 +1,5 @@
-const CACHE = 'livetv-v5;
+
+const CACHE = 'livetv-v5';
 const FILES = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
