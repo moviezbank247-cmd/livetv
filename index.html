@@ -28,9 +28,10 @@ button:focus{outline:3px solid #fff}
 #ov div{padding:8px 12px;font-size:15px;color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ov div.cur{color:#fff;font-weight:bold;background:#e50914;border-radius:6px;font-size:17px}
 body.watch .ui{display:none}
-body.watch video{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:0;object-fit:contain}
+body.watch video{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:0;object-fit:cover}
+body.watch.fit video{object-fit:contain}
 body.watch #msg{position:fixed;top:8px;left:12px;z-index:5;background:#000a;border-radius:6px}
-body.watch #ctl{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;width:80%}
+body.watch #ctl{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;width:85%}
 body.watch #ov{display:block;position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:5;background:#000b;border-radius:10px;padding:8px;min-width:200px;max-width:45%}
 body.watch .hide{opacity:0;pointer-events:none}
 </style>
@@ -39,7 +40,7 @@ body.watch .hide{opacity:0;pointer-events:none}
 <video id="v" playsinline autoplay></video>
 <div id="msg">চ্যানেল বেছে নিন</div>
 <div id="ov" class="hide"></div>
-<div id="ctl"><button id="bp">⏮</button><button id="bl">☰</button><button id="bf">☆</button><button id="bn">⏭</button><button id="bz">⛶</button></div>
+<div id="ctl"><button id="bp">⏮</button><button id="bl">☰</button><button id="bf">☆</button><button id="bn">⏭</button><button id="bs">⤢</button><button id="bz">⛶</button></div>
 <div class="ui">
  <div class="tabs" id="tabs"></div>
  <div class="tabs sub" id="subs"></div>
@@ -49,7 +50,7 @@ body.watch .hide{opacity:0;pointer-events:none}
 </div>
 <script>
 const B='https://iptv-org.github.io/iptv/';
-const SRC={all:B+'index.m3u',bd:B+'countries/bd.m3u',ben:B+'languages/ben.m3u',hin:B+'languages/hin.m3u',eng:B+'languages/eng.m3u',mov:B+'categories/movies.m3u',spo:B+'categories/sports.m3u',mus:B+'categories/music.m3u',news:B+'categories/news.m3u'};
+const SRC={all:B+'index.m3u',bd:B+'countries/bd.m3u',ben:B+'languages/ben.m3u',hin:B+'languages/hin.m3u',eng:B+'languages/eng.m3u',mov:B+'categories/movies.m3u',spo:B+'categories/sports.m3u',mus:B+'categories/music.m3u',news:B+'categories/news.m3u',kids:B+'categories/kids.m3u',anim:B+'categories/animation.m3u'};
 const kw=w=>c=>{const n=c.name.toLowerCase();return w.some(x=>n.includes(x));};
 const NEWS=kw(['news','খবর','somoy','jamuna','ekattor','dbc']);
 const MUS=kw(['music','gaan','song','sangeet','hits']);
@@ -57,7 +58,9 @@ const MOV=kw(['movie','cinema','film']);
 const CRIC=kw(['cricket','willow','ten sports','star sports','sony ten','t sports','gazi','ptv sports','bpl','ipl','icc','super sport']);
 const FOOT=kw(['football','soccer','fifa','premier','la liga','laliga','bein','espn','sky sports','futbol','fútbol','calcio','bundesliga','champions','uefa','dazn','eleven','tnt sports','sport tv','sportv']);
 const WWE=kw(['wwe','wrestling','fight','ufc','boxing','mma','aew','smackdown','raw']);
+const TOON=kw(['cartoon','toon','kids','nick','disney','pogo','chhota','baby','junior','anime','animation','duronto','sonic','hungama']);
 const BN=['bd','ben'];
+const KA=['kids','anim'];
 const cats=[
  {n:'⭐ ফেভারিট',fav:1},
  {n:'সব',subs:[{n:'সব',s:['all']}]},
@@ -76,6 +79,11 @@ const cats=[
   {n:'ক্রিকেট',s:['spo','all'],f:CRIC},
   {n:'ফুটবল',s:['spo','all'],f:FOOT},
   {n:'WWE',s:['spo','all'],f:WWE}]},
+ {n:'🧸 কার্টুন',subs:[
+  {n:'সব কার্টুন',s:KA},
+  {n:'বাংলা কার্টুন',s:BN,x:KA,f:TOON},
+  {n:'হিন্দি কার্টুন',s:['hin'],x:KA,f:TOON},
+  {n:'ইংরেজি কার্টুন',s:['eng'],x:KA,f:TOON}]},
  {n:'গান',subs:[{n:'গান',s:['mus']}]},
  {n:'মুভি',subs:[
   {n:'সব মুভি',s:['mov']},
@@ -231,7 +239,12 @@ async function sel(ci,si){
   let all=[];
   for(const s of sb.s)all=all.concat(await src(s));
   if(sb.x||sb.f){
-   const set=sb.x?new Set((await src(sb.x)).map(c=>c.url)):null;
+   let set=null;
+   if(sb.x){
+    let xs=[];
+    for(const k of [].concat(sb.x))xs=xs.concat(await src(k));
+    set=new Set(xs.map(c=>c.url));
+   }
    all=all.filter(c=>(set&&set.has(c.url))||(sb.f&&sb.f(c)));
   }
   const seen=new Set();
@@ -249,6 +262,7 @@ $('bp').onclick=()=>step(-1);
 $('bn').onclick=()=>step(1);
 $('bl').onclick=toList;
 $('bz').onclick=goFull;
+$('bs').onclick=()=>{document.body.classList.toggle('fit');showOv();};
 bf.onclick=()=>{toggleFav(view[cur]);showOv();};
 
 document.addEventListener('keydown',e=>{
