@@ -9,38 +9,99 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8"></script>
 <style>
   body{margin:0;background:#111;color:#fff;font-family:sans-serif}
-  video{width:100%;background:#000}
-  .list{display:flex;flex-wrap:wrap;gap:8px;padding:10px}
-  button{padding:10px 14px;border:0;border-radius:8px;background:#2a2a2a;color:#fff}
-  button:active{background:#e50914}
+  video{width:100%;background:#000;max-height:40vh}
+  #msg{padding:6px 10px;font-size:13px;color:#ffb74d;min-height:18px}
+  .tabs{display:flex;overflow-x:auto;gap:6px;padding:8px}
+  .tabs button{flex:0 0 auto;padding:8px 14px;border:0;border-radius:20px;background:#2a2a2a;color:#fff}
+  .tabs button.on{background:#e50914}
+  #q{width:calc(100% - 20px);margin:0 10px 8px;padding:10px;border-radius:8px;border:0;box-sizing:border-box}
+  .list{padding:0 10px 20px}
+  .ch{padding:12px;margin-bottom:6px;background:#1e1e1e;border-radius:8px}
+  .ch:active{background:#e50914}
 </style>
 </head>
 <body>
 <video id="v" controls autoplay playsinline></video>
+<div id="msg"></div>
+<div class="tabs" id="tabs"></div>
+<input id="q" placeholder="চ্যানেল খুঁজুন...">
 <div class="list" id="list"></div>
 <script>
-const channels = [
-  {name:"Channel 1", url:"https://example.com/stream1.m3u8"},
-  {name:"Channel 2", url:"https://example.com/stream2.m3u8"}
+const B='https://iptv-org.github.io/iptv/';
+const cats=[
+ {n:'বাংলা',u:B+'languages/ben.m3u'},
+ {n:'হিন্দি',u:B+'languages/hin.m3u'},
+ {n:'ইংরেজি',u:B+'languages/eng.m3u'},
+ {n:'মুভি',u:B+'categories/movies.m3u'},
+ {n:'খেলা',u:B+'categories/sports.m3u'},
+ {n:'গান',u:B+'categories/music.m3u'}
 ];
-const v = document.getElementById('v');
-let hls;
-function play(url){
+const v=document.getElementById('v'),msg=document.getElementById('msg'),
+ list=document.getElementById('list'),tabs=document.getElementById('tabs'),q=document.getElementById('q');
+let hls,items=[],cache={};
+
+function parse(t){
+  const L=t.split('\n'),o=[];
+  for(let i=0;i<L.length;i++){
+    if(L[i].startsWith('#EXTINF')){
+      const name=L[i].split(',').pop().trim();
+      let u='';
+      for(let j=i+1;j<L.length;j++){
+        const s=L[j].trim();
+        if(s&&!s.startsWith('#')){u=s;break;}
+      }
+      if(u.startsWith('https://')) o.push({name,url:u});
+    }
+  }
+  return o;
+}
+function play(c){
+  msg.textContent='চালু হচ্ছে: '+c.name;
   if(hls) hls.destroy();
   if(Hls.isSupported()){
-    hls = new Hls(); hls.loadSource(url); hls.attachMedia(v);
-  } else { v.src = url; }
-  v.play();
+    hls=new Hls();
+    hls.loadSource(c.url);
+    hls.attachMedia(v);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{v.play();msg.textContent='▶ '+c.name;});
+    hls.on(Hls.Events.ERROR,(e,d)=>{
+      if(d.fatal) msg.textContent='❌ এই চ্যানেল চলছে না, অন্যটা চাপুন';
+    });
+  } else {
+    v.src=c.url;v.play();
+  }
 }
-const list = document.getElementById('list');
-channels.forEach(c=>{
+function render(){
+  const k=q.value.toLowerCase();
+  list.innerHTML='';
+  items.filter(c=>c.name.toLowerCase().includes(k)).slice(0,300).forEach(c=>{
+    const d=document.createElement('div');
+    d.className='ch';d.textContent=c.name;
+    d.onclick=()=>play(c);
+    list.appendChild(d);
+  });
+}
+async function load(i){
+  [...tabs.children].forEach((b,j)=>b.classList.toggle('on',i===j));
+  list.textContent='লোড হচ্ছে...';
+  try{
+    if(!cache[i]){
+      const r=await fetch(cats[i].u);
+      cache[i]=parse(await r.text());
+    }
+    items=cache[i];
+    render();
+  }catch(e){
+    list.textContent='ইন্টারনেট চেক করুন, লোড হয়নি।';
+  }
+}
+cats.forEach((c,i)=>{
   const b=document.createElement('button');
-  b.textContent=c.name; b.onclick=()=>play(c.url);
-  list.appendChild(b);
+  b.textContent=c.n;b.onclick=()=>load(i);
+  tabs.appendChild(b);
 });
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js');
-}
+q.oninput=render;
+load(0);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
