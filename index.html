@@ -27,21 +27,19 @@ button:focus{outline:3px solid #fff}
 #ov{display:none}
 #ov div{padding:8px 12px;font-size:15px;color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ov div.cur{color:#fff;font-weight:bold;background:#e50914;border-radius:6px;font-size:17px}
-@media (orientation:landscape){
- body.watch .ui{display:none}
- body.watch video{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:0}
- body.watch #msg{position:fixed;top:8px;left:12px;z-index:5;background:#000a;border-radius:6px}
- body.watch #ctl{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;width:60%}
- body.watch #ov{display:block;position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:5;background:#000b;border-radius:10px;padding:8px;min-width:240px;max-width:40%}
- body.watch .hide{opacity:0;pointer-events:none}
-}
+body.watch .ui{display:none}
+body.watch video{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:0;object-fit:contain}
+body.watch #msg{position:fixed;top:8px;left:12px;z-index:5;background:#000a;border-radius:6px}
+body.watch #ctl{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;width:80%}
+body.watch #ov{display:block;position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:5;background:#000b;border-radius:10px;padding:8px;min-width:200px;max-width:45%}
+body.watch .hide{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
 <video id="v" playsinline autoplay></video>
 <div id="msg">চ্যানেল বেছে নিন</div>
 <div id="ov" class="hide"></div>
-<div id="ctl"><button id="bp">⏮</button><button id="bl">☰</button><button id="bf">☆</button><button id="bn">⏭</button></div>
+<div id="ctl"><button id="bp">⏮</button><button id="bl">☰</button><button id="bf">☆</button><button id="bn">⏭</button><button id="bz">⛶</button></div>
 <div class="ui">
  <div class="tabs" id="tabs"></div>
  <div class="tabs sub" id="subs"></div>
@@ -93,7 +91,6 @@ function sv(k,x){try{localStorage.setItem(k,JSON.stringify(x));}catch(e){}}
 let favs=ld('fav',[]),bad=ld('bad2',{});
 const isBad=u=>bad[u]&&Date.now()-bad[u]<864e5;
 const isFav=u=>favs.some(f=>f.url===u);
-const land=()=>matchMedia('(orientation:landscape)').matches;
 
 function parse(t){
  const L=t.split('\n'),o=[];
@@ -119,7 +116,7 @@ function toggleFav(c){
  render();upFav();
 }
 function upFav(){const c=view[cur];bf.textContent=c&&isFav(c.url)?'★':'☆';}
-  function showOv(){
+ function showOv(){
  names();
  [ov,ctl,msg].forEach(e=>e.classList.remove('hide'));
  clearTimeout(ht);
@@ -181,10 +178,21 @@ function enterWatch(){
 }
 function setList(){
  mode='list';document.body.classList.remove('watch');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  const n=list.querySelector('.now');if(n)n.focus();
 }
 function toList(){if(pushed)history.back();else setList();}
 window.addEventListener('popstate',()=>{pushed=false;setList();});
+function goFull(){
+ const d=document,e=d.documentElement;
+ if(d.fullscreenElement){d.exitFullscreen().catch(()=>{});return;}
+ enterWatch();
+ if(e.requestFullscreen){
+  e.requestFullscreen().then(()=>{
+   if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});
+  }).catch(()=>{});
+ }
+}
 
 function render(){
  const k=q.value.toLowerCase();
@@ -240,6 +248,7 @@ q.oninput=render;
 $('bp').onclick=()=>step(-1);
 $('bn').onclick=()=>step(1);
 $('bl').onclick=toList;
+$('bz').onclick=goFull;
 bf.onclick=()=>{toggleFav(view[cur]);showOv();};
 
 document.addEventListener('keydown',e=>{
@@ -247,7 +256,7 @@ document.addEventListener('keydown',e=>{
  if(k==='PageUp'||c===427){step(1);e.preventDefault();return;}
  if(k==='PageDown'||c===428){step(-1);e.preventDefault();return;}
  if(k==='f'||k==='F'||c===404||c===405){toggleFav(view[cur]);showOv();e.preventDefault();return;}
- if(mode==='watch'&&land()){
+ if(mode==='watch'){
   if(k==='ArrowRight'||k==='ArrowUp'){step(1);}
   else if(k==='ArrowLeft'||k==='ArrowDown'){step(-1);}
   else if(k==='Enter'||k==='OK'||k===' '){ov.classList.contains('hide')?showOv():toList();}
